@@ -2,578 +2,365 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#101827">
-  <title>RGI | Roshan Global Identity</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RGI | Roshan Global Identity</title>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <style>
-    * {
-      box-sizing: border-box;
-    }
+<style>
+* {
+  box-sizing: border-box;
+}
 
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #101827;
-      color: white;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 20px;
-    }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #0b1020;
+  color: white;
+  min-height: 100vh;
+}
 
-    main {
-      width: min(100%, 460px);
-      background: #1d293b;
-      padding: 28px;
-      border-radius: 18px;
-      box-shadow: 0 15px 40px rgba(0,0,0,.25);
-    }
+header {
+  padding: 20px;
+  text-align: center;
+  border-bottom: 1px solid #29334d;
+}
 
-    h1 {
-      color: #60a5fa;
-      margin-bottom: 5px;
-      font-size: 36px;
-    }
+.logo {
+  font-size: 30px;
+  font-weight: bold;
+  color: #60a5fa;
+}
 
-    h3 {
-      margin-top: 25px;
-    }
+header p {
+  color: #9ca3af;
+}
 
-    input, textarea, button {
-      width: 100%;
-      padding: 13px;
-      margin: 8px 0;
-      border-radius: 8px;
-      border: 1px solid #526078;
-      font-size: 15px;
-    }
+.container {
+  width: 90%;
+  max-width: 480px;
+  margin: 35px auto;
+}
 
-    input, textarea {
-      background: #101827;
-      color: white;
-      outline: none;
-    }
+.card {
+  background: #151e32;
+  padding: 25px;
+  border-radius: 16px;
+  border: 1px solid #29334d;
+}
 
-    input:focus, textarea:focus {
-      border-color: #60a5fa;
-    }
+h2 {
+  text-align: center;
+  margin-top: 0;
+}
 
-    textarea {
-      min-height: 85px;
-      resize: vertical;
-    }
+input, textarea {
+  width: 100%;
+  padding: 13px;
+  margin: 8px 0 15px;
+  border-radius: 8px;
+  border: 1px solid #39465f;
+  background: #0b1020;
+  color: white;
+  font-size: 15px;
+}
 
-    button {
-      background: #2563eb;
-      color: white;
-      border: 0;
-      cursor: pointer;
-      font-weight: bold;
-      transition: .2s;
-    }
+textarea {
+  min-height: 90px;
+  resize: vertical;
+}
 
-    button:hover {
-      background: #1d4ed8;
-    }
+label {
+  color: #cbd5e1;
+  font-size: 14px;
+}
 
-    button:disabled {
-      opacity: .6;
-      cursor: not-allowed;
-    }
+button {
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: white;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 6px 0;
+}
 
-    #logout {
-      background: #475569;
-    }
+button:hover {
+  background: #1d4ed8;
+}
 
-    #status {
-      color: #93c5fd;
-      overflow-wrap: anywhere;
-      font-size: 14px;
-      margin-top: 18px;
-    }
+.secondary {
+  background: #334155;
+}
 
-    .hidden {
-      display: none;
-    }
+.hidden {
+  display: none;
+}
 
-    .note {
-      color: #b8c5d8;
-      font-size: 13px;
-      line-height: 1.5;
-    }
+#message {
+  text-align: center;
+  padding: 12px;
+  color: #93c5fd;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
 
-    .brand-line {
-      height: 3px;
-      background: linear-gradient(90deg, #2563eb, #60a5fa);
-      border-radius: 10px;
-      margin: 18px 0;
-    }
-  </style>
+footer {
+  text-align: center;
+  color: #64748b;
+  padding: 20px;
+  font-size: 12px;
+}
+</style>
 </head>
 
 <body>
 
-<main>
+<header>
+  <div class="logo">RGI</div>
+  <p>Roshan Global Identity</p>
+</header>
 
-  <h1>RGI</h1>
+<div class="container">
 
-  <p><strong>Roshan Global Identity</strong></p>
+  <!-- LOGIN SECTION -->
+  <section class="card" id="authSection">
+    <h2>Welcome to RGI</h2>
 
-  <p class="note">
-    Your identity. Your profile. Your control.
-  </p>
+    <label>Email Address</label>
+    <input type="email" id="email" placeholder="Enter your email">
 
-  <div class="brand-line"></div>
+    <label>Password</label>
+    <input type="password" id="password" placeholder="Enter password">
 
-  <!-- LOGIN / SIGNUP -->
+    <button onclick="signIn()">Login</button>
+    <button class="secondary" onclick="signUp()">Create Account</button>
 
-  <section id="auth">
-
-    <h3>Welcome to RGI</h3>
-
-    <p class="note">Login or create your account to continue.</p>
-
-    <input
-      id="email"
-      type="email"
-      placeholder="Email address"
-      autocomplete="email"
-    >
-
-    <input
-      id="password"
-      type="password"
-      placeholder="Password (minimum 6 characters)"
-      autocomplete="current-password"
-    >
-
-    <button id="signup" type="button">
-      Create Account
-    </button>
-
-    <button id="login" type="button">
-      Login
-    </button>
-
+    <div id="message"></div>
   </section>
 
-  <!-- USER PROFILE -->
+  <!-- PROFILE SECTION -->
+  <section class="card hidden" id="profileSection">
+    <h2>My RGI Profile</h2>
 
-  <section id="profile" class="hidden">
+    <label>Full Name</label>
+    <input id="fullName" placeholder="Enter your full name">
 
-    <h3>My RGI Profile</h3>
+    <label>Display Name</label>
+    <input id="displayName" placeholder="Your display name">
 
-    <p class="note">
-      Manage your personal profile information.
-    </p>
+    <label>About Me</label>
+    <textarea id="bio" placeholder="Write something about yourself"></textarea>
 
-    <input
-      id="fullName"
-      type="text"
-      placeholder="Full name"
-      maxlength="100"
-    >
+    <label>Education</label>
+    <input id="education" placeholder="Your education">
 
-    <input
-      id="displayName"
-      type="text"
-      placeholder="Display name"
-      maxlength="60"
-    >
+    <label>Interests</label>
+    <input id="interests" placeholder="Your interests">
 
-    <textarea
-      id="bio"
-      placeholder="About me"
-      maxlength="1000"
-    ></textarea>
+    <button onclick="saveProfile()">Save Profile</button>
+    <button class="secondary" onclick="signOut()">Logout</button>
 
-    <input
-      id="education"
-      type="text"
-      placeholder="Education"
-      maxlength="200"
-    >
-
-    <textarea
-      id="interests"
-      placeholder="Your interests"
-      maxlength="500"
-    ></textarea>
-
-    <button id="save" type="button">
-      Save Profile
-    </button>
-
-    <button id="logout" type="button">
-      Logout
-    </button>
-
+    <div id="profileMessage"></div>
   </section>
 
-  <p id="status" role="status" aria-live="polite">
-    Connecting to RGI...
-  </p>
+</div>
 
-  <p class="note">
-    RGI - Roshan Global Identity
-  </p>
-
-</main>
+<footer>
+  RGI — Roshan Global Identity
+</footer>
 
 <script>
+// SUPABASE CONNECTION
 
-  // ==================================
-  // SUPABASE CONFIGURATION
-  // ==================================
+const SUPABASE_URL =
+"https://ptiogwerjzvgbblgyzoa.supabase.co";
 
-  const SUPABASE_URL =
-    "https://ptiogwerjzvgbblgyzoa.supabase.co";
+const SUPABASE_KEY =
+"PASTE_YOUR_FULL_SB_PUBLISHABLE_KEY_HERE";
 
-  // Replace this with your sb_publishable_ key.
-  // Never put a secret/service_role key here.
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
-  const SUPABASE_KEY =
-    "sb_publishable_LCcnJ5Nd6pSyHgoAXrEBZg_z6Yvn9ol";
+// MESSAGE
 
-  const $ = id => document.getElementById(id);
+function showMessage(text) {
+  document.getElementById("message").textContent = text;
+}
 
-  const db = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-  );
+// CREATE ACCOUNT
 
-  // ==================================
-  // HELPERS
-  // ==================================
+async function signUp() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
 
-  function status(message) {
-    $("status").textContent = message;
+  if (!email || !password) {
+    showMessage("Please enter email and password.");
+    return;
   }
 
-  function setLoading(buttonId, loading, text) {
-    const button = $(buttonId);
-
-    button.disabled = loading;
-    button.textContent = loading ? "Please wait..." : text;
+  if (password.length < 8) {
+    showMessage("Password must be at least 8 characters.");
+    return;
   }
 
-  function showAuth() {
-    $("auth").classList.remove("hidden");
-    $("profile").classList.add("hidden");
-  }
-
-  function showProfile() {
-    $("auth").classList.add("hidden");
-    $("profile").classList.remove("hidden");
-  }
-
-  function clearProfile() {
-    $("fullName").value = "";
-    $("displayName").value = "";
-    $("bio").value = "";
-    $("education").value = "";
-    $("interests").value = "";
-  }
-
-  // ==================================
-  // LOAD SESSION AND PROFILE
-  // ==================================
-
-  let loadingProfile = false;
-
-  async function showSession() {
-
-    try {
-
-      const {
-        data: { user },
-        error
-      } = await db.auth.getUser();
-
-      if (error) throw error;
-
-      if (!user) {
-        showAuth();
-        status("Welcome to RGI. Please login.");
-        return;
-      }
-
-      showProfile();
-
-      loadingProfile = true;
-
-      const {
-        data,
-        error: profileError
-      } = await db
-        .from("rgi_profiles")
-        .select("*")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (profileError) throw profileError;
-
-      clearProfile();
-
-      if (data) {
-
-        $("fullName").value = data.full_name || "";
-        $("displayName").value = data.display_name || "";
-        $("bio").value = data.bio || "";
-        $("education").value = data.education || "";
-        $("interests").value = data.interests || "";
-
-      }
-
-      status("Logged in: " + user.email);
-
-    } catch (error) {
-
-      status("Error: " + error.message);
-
-    } finally {
-
-      loadingProfile = false;
-
-    }
-
-  }
-
-  // ==================================
-  // CREATE ACCOUNT
-  // ==================================
-
-  $("signup").onclick = async () => {
-
-    const email = $("email").value.trim();
-    const password = $("password").value;
-
-    if (!email || !password) {
-      status("Please enter email and password.");
-      return;
-    }
-
-    if (password.length < 6) {
-      status("Password must be at least 6 characters.");
-      return;
-    }
-
-    setLoading("signup", true, "Create Account");
-
-    try {
-
-      const { data, error } = await db.auth.signUp({
-
-        email,
-        password,
-
-        options: {
-          emailRedirectTo: window.location.href
-        }
-
-      });
-
-      if (error) throw error;
-
-      if (data.session) {
-
-        await showSession();
-
-      } else {
-
-        status(
-          "Account created! Check your email to confirm your account."
-        );
-
-      }
-
-    } catch (error) {
-
-      status("Signup failed: " + error.message);
-
-    } finally {
-
-      setLoading("signup", false, "Create Account");
-
-    }
-
-  };
-
-  // ==================================
-  // LOGIN
-  // ==================================
-
-  $("login").onclick = async () => {
-
-    const email = $("email").value.trim();
-    const password = $("password").value;
-
-    if (!email || !password) {
-      status("Please enter email and password.");
-      return;
-    }
-
-    setLoading("login", true, "Login");
-
-    try {
-
-      const { error } = await db.auth.signInWithPassword({
-
-        email,
-        password
-
-      });
-
-      if (error) throw error;
-
-      await showSession();
-
-    } catch (error) {
-
-      status("Login failed: " + error.message);
-
-    } finally {
-
-      setLoading("login", false, "Login");
-
-    }
-
-  };
-
-  // ==================================
-  // SAVE PROFILE
-  // ==================================
-
-  $("save").onclick = async () => {
-
-    if (loadingProfile) {
-      status("Please wait for your profile to load.");
-      return;
-    }
-
-    setLoading("save", true, "Save Profile");
-
-    try {
-
-      const {
-        data: { user },
-        error: authError
-      } = await db.auth.getUser();
-
-      if (authError) throw authError;
-
-      if (!user) {
-        status("Please login first.");
-        showAuth();
-        return;
-      }
-
-      const profile = {
-
-        user_id: user.id,
-
-        full_name: $("fullName").value.trim(),
-
-        display_name: $("displayName").value.trim(),
-
-        bio: $("bio").value.trim(),
-
-        education: $("education").value.trim(),
-
-        interests: $("interests").value.trim()
-
-      };
-
-      if (!profile.full_name) {
-        status("Full name is required.");
-        return;
-      }
-
-      const { error } = await db
-        .from("rgi_profiles")
-        .upsert(profile, {
-          onConflict: "user_id"
-        });
-
-      if (error) throw error;
-
-      status("Profile saved successfully!");
-
-    } catch (error) {
-
-      status("Save failed: " + error.message);
-
-    } finally {
-
-      setLoading("save", false, "Save Profile");
-
-    }
-
-  };
-
-  // ==================================
-  // LOGOUT
-  // ==================================
-
-  $("logout").onclick = async () => {
-
-    setLoading("logout", true, "Logout");
-
-    try {
-
-      const { error } = await db.auth.signOut();
-
-      if (error) throw error;
-
-      clearProfile();
-
-      showAuth();
-
-      status("You have logged out successfully.");
-
-    } catch (error) {
-
-      status("Logout failed: " + error.message);
-
-    } finally {
-
-      setLoading("logout", false, "Logout");
-
-    }
-
-  };
-
-  // ==================================
-  // AUTH STATE LISTENER
-  // ==================================
-
-  db.auth.onAuthStateChange((event, session) => {
-
-    if (event === "SIGNED_OUT") {
-
-      clearProfile();
-      showAuth();
-      status("You have logged out.");
-
-    }
-
-    if (event === "SIGNED_IN" && session) {
-
-      showSession();
-
-    }
-
+  showMessage("Creating account...");
+
+  const { data, error } = await db.auth.signUp({
+    email,
+    password
   });
 
-  // ==================================
-  // START RGI
-  // ==================================
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
 
-  showSession();
+  if (data.session) {
+    await loadProfile();
+  } else {
+    showMessage("Account created! Check your email for verification.");
+  }
+}
+
+// LOGIN
+
+async function signIn() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!email || !password) {
+    showMessage("Please enter email and password.");
+    return;
+  }
+
+  showMessage("Logging in...");
+
+  const { error } = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
+
+  await loadProfile();
+}
+
+// LOAD PROFILE
+
+async function loadProfile() {
+  const { data: sessionData } = await db.auth.getSession();
+  const user = sessionData.session?.user;
+
+  if (!user) return;
+
+  document.getElementById("authSection").classList.add("hidden");
+  document.getElementById("profileSection").classList.remove("hidden");
+
+  const { data, error } = await db
+    .from("rgi_profiles")
+    .select("*")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    document.getElementById("profileMessage").textContent =
+      "Profile loading error: " + error.message;
+    return;
+  }
+
+  if (data) {
+    document.getElementById("fullName").value = data.full_name || "";
+    document.getElementById("displayName").value = data.display_name || "";
+    document.getElementById("bio").value = data.bio || "";
+    document.getElementById("education").value = data.education || "";
+    document.getElementById("interests").value = data.interests || "";
+  }
+}
+
+// SAVE PROFILE
+
+async function saveProfile() {
+  const { data: sessionData } = await db.auth.getSession();
+  const user = sessionData.session?.user;
+
+  if (!user) {
+    document.getElementById("profileMessage").textContent =
+      "Please login again.";
+    return;
+  }
+
+  const fullName = document.getElementById("fullName").value.trim();
+
+  if (!fullName) {
+    document.getElementById("profileMessage").textContent =
+      "Full Name is required.";
+    return;
+  }
+
+  const profile = {
+    user_id: user.id,
+    full_name: fullName,
+    display_name: document.getElementById("displayName").value.trim(),
+    bio: document.getElementById("bio").value.trim(),
+    education: document.getElementById("education").value.trim(),
+    interests: document.getElementById("interests").value.trim()
+  };
+
+  document.getElementById("profileMessage").textContent =
+    "Saving profile...";
+
+  const { error } = await db
+    .from("rgi_profiles")
+    .upsert(profile, { onConflict: "user_id" });
+
+  if (error) {
+    document.getElementById("profileMessage").textContent =
+      "Save error: " + error.message;
+    return;
+  }
+
+  document.getElementById("profileMessage").textContent =
+    "Profile saved successfully!";
+}
+
+// LOGOUT
+
+async function signOut() {
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    document.getElementById("profileMessage").textContent =
+      error.message;
+    return;
+  }
+
+  document.getElementById("profileSection").classList.add("hidden");
+  document.getElementById("authSection").classList.remove("hidden");
+  document.getElementById("profileMessage").textContent = "";
+  showMessage("Logged out successfully.");
+}
+
+// CHECK EXISTING SESSION
+
+async function checkSession() {
+  const { data } = await db.auth.getSession();
+
+  if (data.session) {
+    await loadProfile();
+  }
+}
+
+checkSession();
 
 </script>
 
