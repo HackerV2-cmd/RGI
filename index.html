@@ -5,178 +5,130 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RGI | Roshan Global Identity</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-* {
-  box-sizing: border-box;
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0b1020;color:white;
+ font-family:Arial,sans-serif;min-height:100vh
 }
-
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #0b1020;
-  color: white;
-  min-height: 100vh;
+header{text-align:center;padding:22px;border-bottom:1px solid #29334d}
+.logo{font-size:30px;font-weight:bold;color:#60a5fa}
+header p{color:#9ca3af}
+.container{width:90%;max-width:480px;margin:35px auto}
+.card{background:#151e32;padding:25px;border-radius:16px;border:1px solid #29334d}
+h2{text-align:center;margin-top:0}
+input,textarea{
+ width:100%;padding:13px;margin:8px 0 15px;
+ border-radius:8px;border:1px solid #39465f;
+ background:#0b1020;color:white;font-size:15px
 }
-
-header {
-  padding: 20px;
-  text-align: center;
-  border-bottom: 1px solid #29334d;
+textarea{min-height:90px;resize:vertical}
+label{color:#cbd5e1;font-size:14px}
+button{
+ width:100%;padding:13px;border:0;border-radius:8px;
+ background:#2563eb;color:white;font-size:15px;
+ font-weight:bold;cursor:pointer;margin:6px 0
 }
-
-.logo {
-  font-size: 30px;
-  font-weight: bold;
-  color: #60a5fa;
+button:hover{background:#1d4ed8}
+.secondary{background:#334155}
+.link{
+ background:none;color:#93c5fd;text-decoration:underline;
+ padding:8px
 }
-
-header p {
-  color: #9ca3af;
-}
-
-.container {
-  width: 90%;
-  max-width: 480px;
-  margin: 35px auto;
-}
-
-.card {
-  background: #151e32;
-  padding: 25px;
-  border-radius: 16px;
-  border: 1px solid #29334d;
-}
-
-h2 {
-  text-align: center;
-  margin-top: 0;
-}
-
-input, textarea {
-  width: 100%;
-  padding: 13px;
-  margin: 8px 0 15px;
-  border-radius: 8px;
-  border: 1px solid #39465f;
-  background: #0b1020;
-  color: white;
-  font-size: 15px;
-}
-
-textarea {
-  min-height: 90px;
-  resize: vertical;
-}
-
-label {
-  color: #cbd5e1;
-  font-size: 14px;
-}
-
-button {
-  width: 100%;
-  padding: 13px;
-  border: none;
-  border-radius: 8px;
-  background: #2563eb;
-  color: white;
-  font-size: 15px;
-  font-weight: bold;
-  cursor: pointer;
-  margin: 6px 0;
-}
-
-button:hover {
-  background: #1d4ed8;
-}
-
-.secondary {
-  background: #334155;
-}
-
-.hidden {
-  display: none;
-}
-
-#message {
-  text-align: center;
-  padding: 12px;
-  color: #93c5fd;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-
-footer {
-  text-align: center;
-  color: #64748b;
-  padding: 20px;
-  font-size: 12px;
-}
+.hidden{display:none}
+.message{text-align:center;padding:12px;color:#93c5fd;
+ font-size:14px;overflow-wrap:anywhere}
+footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
 </style>
 </head>
 
 <body>
-
 <header>
-  <div class="logo">RGI</div>
-  <p>Roshan Global Identity</p>
+ <div class="logo">RGI</div>
+ <p>Roshan Global Identity</p>
 </header>
 
 <div class="container">
 
-  <!-- LOGIN SECTION -->
-  <section class="card" id="authSection">
-    <h2>Welcome to RGI</h2>
+<!-- LOGIN -->
+<section class="card" id="authSection">
+ <h2>Welcome to RGI</h2>
 
-    <label>Email Address</label>
-    <input type="email" id="email" placeholder="Enter your email">
+ <label>Email Address</label>
+ <input type="email" id="email" placeholder="Enter your email">
 
-    <label>Password</label>
-    <input type="password" id="password" placeholder="Enter password">
+ <label>Password</label>
+ <input type="password" id="password" placeholder="Enter password">
 
-    <button onclick="signIn()">Login</button>
-    <button class="secondary" onclick="signUp()">Create Account</button>
+ <button onclick="signIn()">Login</button>
+ <button class="secondary" onclick="signUp()">Create Account</button>
+ <button class="link" onclick="showForgot()">Forgot Password?</button>
 
-    <div id="message"></div>
-  </section>
+ <div class="message" id="message"></div>
+</section>
 
-  <!-- PROFILE SECTION -->
-  <section class="card hidden" id="profileSection">
-    <h2>My RGI Profile</h2>
+<!-- FORGOT PASSWORD -->
+<section class="card hidden" id="forgotSection">
+ <h2>Forgot Password?</h2>
+ <p style="color:#9ca3af;text-align:center">
+ Enter your registered email to receive a password reset link.
+ </p>
 
-    <label>Full Name</label>
-    <input id="fullName" placeholder="Enter your full name">
+ <label>Registered Email</label>
+ <input type="email" id="resetEmail" placeholder="Enter your email">
 
-    <label>Display Name</label>
-    <input id="displayName" placeholder="Your display name">
+ <button onclick="sendResetEmail()">Send Reset Link</button>
+ <button class="secondary" onclick="showLogin()">Back to Login</button>
+ <div class="message" id="forgotMessage"></div>
+</section>
 
-    <label>About Me</label>
-    <textarea id="bio" placeholder="Write something about yourself"></textarea>
+<!-- NEW PASSWORD -->
+<section class="card hidden" id="newPasswordSection">
+ <h2>Set New Password</h2>
 
-    <label>Education</label>
-    <input id="education" placeholder="Your education">
+ <label>New Password</label>
+ <input type="password" id="newPassword" placeholder="Enter new password">
 
-    <label>Interests</label>
-    <input id="interests" placeholder="Your interests">
+ <label>Confirm New Password</label>
+ <input type="password" id="confirmPassword" placeholder="Confirm password">
 
-    <button onclick="saveProfile()">Save Profile</button>
-    <button class="secondary" onclick="signOut()">Logout</button>
+ <button onclick="updatePassword()">Update Password</button>
+ <div class="message" id="newPasswordMessage"></div>
+</section>
 
-    <div id="profileMessage"></div>
-  </section>
+<!-- PROFILE -->
+<section class="card hidden" id="profileSection">
+ <h2>My RGI Profile</h2>
+
+ <label>Full Name</label>
+ <input id="fullName" placeholder="Enter full name">
+
+ <label>Display Name</label>
+ <input id="displayName" placeholder="Display name">
+
+ <label>About Me</label>
+ <textarea id="bio" placeholder="Write something about yourself"></textarea>
+
+ <label>Education</label>
+ <input id="education" placeholder="Your education">
+
+ <label>Interests</label>
+ <input id="interests" placeholder="Your interests">
+
+ <button onclick="saveProfile()">Save Profile</button>
+ <button class="secondary" onclick="signOut()">Logout</button>
+ <div class="message" id="profileMessage"></div>
+</section>
 
 </div>
 
-<footer>
-  RGI — Roshan Global Identity
-</footer>
+<footer>RGI — Roshan Global Identity</footer>
 
 <script>
-// SUPABASE CONNECTION
 
+// SUPABASE CONNECTION
 const SUPABASE_URL =
 "https://ptiogwerjzvgbblgyzoa.supabase.co";
 
@@ -184,185 +136,242 @@ const SUPABASE_KEY =
 "PASTE_YOUR_FULL_SB_PUBLISHABLE_KEY_HERE";
 
 const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
+ SUPABASE_URL,
+ SUPABASE_KEY
 );
 
-// MESSAGE
-
-function showMessage(text) {
-  document.getElementById("message").textContent = text;
+// SHOW SECTIONS
+function hideAll(){
+ document.getElementById("authSection").classList.add("hidden");
+ document.getElementById("forgotSection").classList.add("hidden");
+ document.getElementById("newPasswordSection").classList.add("hidden");
+ document.getElementById("profileSection").classList.add("hidden");
 }
 
-// CREATE ACCOUNT
+function showLogin(){
+ hideAll();
+ document.getElementById("authSection").classList.remove("hidden");
+}
 
-async function signUp() {
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
+function showForgot(){
+ hideAll();
+ document.getElementById("forgotSection").classList.remove("hidden");
+ document.getElementById("resetEmail").value =
+ document.getElementById("email").value.trim();
+}
 
-  if (!email || !password) {
-    showMessage("Please enter email and password.");
-    return;
-  }
+function showMessage(id,text){
+ document.getElementById(id).textContent=text;
+}
 
-  if (password.length < 8) {
-    showMessage("Password must be at least 8 characters.");
-    return;
-  }
+// SIGN UP
+async function signUp(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
 
-  showMessage("Creating account...");
+ if(!email||!password){
+  showMessage("message","Enter email and password.");
+  return;
+ }
+ if(password.length<8){
+  showMessage("message","Password must be at least 8 characters.");
+  return;
+ }
 
-  const { data, error } = await db.auth.signUp({
-    email,
-    password
-  });
+ showMessage("message","Creating account...");
 
-  if (error) {
-    showMessage(error.message);
-    return;
-  }
+ const {data,error}=await db.auth.signUp({email,password});
 
-  if (data.session) {
-    await loadProfile();
-  } else {
-    showMessage("Account created! Check your email for verification.");
-  }
+ if(error){
+  showMessage("message",error.message);
+  return;
+ }
+
+ if(data.session){
+  await loadProfile();
+ }else{
+  showMessage("message","Account created! Check your email to confirm your account.");
+ }
 }
 
 // LOGIN
+async function signIn(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
 
-async function signIn() {
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
+ if(!email||!password){
+  showMessage("message","Enter email and password.");
+  return;
+ }
 
-  if (!email || !password) {
-    showMessage("Please enter email and password.");
-    return;
-  }
+ showMessage("message","Logging in...");
 
-  showMessage("Logging in...");
+ const {error}=await db.auth.signInWithPassword({email,password});
 
-  const { error } = await db.auth.signInWithPassword({
-    email,
-    password
-  });
+ if(error){
+  showMessage("message",error.message);
+  return;
+ }
 
-  if (error) {
-    showMessage(error.message);
-    return;
-  }
+ await loadProfile();
+}
 
-  await loadProfile();
+// SEND PASSWORD RESET EMAIL
+async function sendResetEmail(){
+ const email=document.getElementById("resetEmail").value.trim();
+
+ if(!email){
+  showMessage("forgotMessage","Please enter your email.");
+  return;
+ }
+
+ showMessage("forgotMessage","Sending reset link...");
+
+ const redirectURL=window.location.origin+window.location.pathname;
+
+ const {error}=await db.auth.resetPasswordForEmail(email,{
+  redirectTo:redirectURL
+ });
+
+ if(error){
+  showMessage("forgotMessage",error.message);
+  return;
+ }
+
+ showMessage("forgotMessage",
+ "If the account exists, a password reset email has been sent. Check your inbox and spam folder.");
+}
+
+// UPDATE PASSWORD
+async function updatePassword(){
+ const password=document.getElementById("newPassword").value;
+ const confirm=document.getElementById("confirmPassword").value;
+
+ if(password.length<8){
+  showMessage("newPasswordMessage","Password must be at least 8 characters.");
+  return;
+ }
+
+ if(password!==confirm){
+  showMessage("newPasswordMessage","Passwords do not match.");
+  return;
+ }
+
+ showMessage("newPasswordMessage","Updating password...");
+
+ const {error}=await db.auth.updateUser({password});
+
+ if(error){
+  showMessage("newPasswordMessage",error.message);
+  return;
+ }
+
+ showMessage("newPasswordMessage","Password updated successfully! Please login.");
+
+ await db.auth.signOut();
+ setTimeout(showLogin,1500);
 }
 
 // LOAD PROFILE
+async function loadProfile(){
+ const {data:sessionData}=await db.auth.getSession();
+ const user=sessionData.session?.user;
 
-async function loadProfile() {
-  const { data: sessionData } = await db.auth.getSession();
-  const user = sessionData.session?.user;
+ if(!user)return;
 
-  if (!user) return;
+ hideAll();
+ document.getElementById("profileSection").classList.remove("hidden");
 
-  document.getElementById("authSection").classList.add("hidden");
-  document.getElementById("profileSection").classList.remove("hidden");
+ const {data,error}=await db.from("rgi_profiles")
+  .select("*")
+  .eq("user_id",user.id)
+  .maybeSingle();
 
-  const { data, error } = await db
-    .from("rgi_profiles")
-    .select("*")
-    .eq("user_id", user.id)
-    .maybeSingle();
+ if(error){
+  showMessage("profileMessage","Profile error: "+error.message);
+  return;
+ }
 
-  if (error) {
-    document.getElementById("profileMessage").textContent =
-      "Profile loading error: " + error.message;
-    return;
-  }
-
-  if (data) {
-    document.getElementById("fullName").value = data.full_name || "";
-    document.getElementById("displayName").value = data.display_name || "";
-    document.getElementById("bio").value = data.bio || "";
-    document.getElementById("education").value = data.education || "";
-    document.getElementById("interests").value = data.interests || "";
-  }
+ if(data){
+  document.getElementById("fullName").value=data.full_name||"";
+  document.getElementById("displayName").value=data.display_name||"";
+  document.getElementById("bio").value=data.bio||"";
+  document.getElementById("education").value=data.education||"";
+  document.getElementById("interests").value=data.interests||"";
+ }
 }
 
 // SAVE PROFILE
+async function saveProfile(){
+ const {data:sessionData}=await db.auth.getSession();
+ const user=sessionData.session?.user;
 
-async function saveProfile() {
-  const { data: sessionData } = await db.auth.getSession();
-  const user = sessionData.session?.user;
+ if(!user){
+  showMessage("profileMessage","Please login again.");
+  return;
+ }
 
-  if (!user) {
-    document.getElementById("profileMessage").textContent =
-      "Please login again.";
-    return;
-  }
+ const fullName=document.getElementById("fullName").value.trim();
 
-  const fullName = document.getElementById("fullName").value.trim();
+ if(!fullName){
+  showMessage("profileMessage","Full Name is required.");
+  return;
+ }
 
-  if (!fullName) {
-    document.getElementById("profileMessage").textContent =
-      "Full Name is required.";
-    return;
-  }
+ const profile={
+  user_id:user.id,
+  full_name:fullName,
+  display_name:document.getElementById("displayName").value.trim(),
+  bio:document.getElementById("bio").value.trim(),
+  education:document.getElementById("education").value.trim(),
+  interests:document.getElementById("interests").value.trim()
+ };
 
-  const profile = {
-    user_id: user.id,
-    full_name: fullName,
-    display_name: document.getElementById("displayName").value.trim(),
-    bio: document.getElementById("bio").value.trim(),
-    education: document.getElementById("education").value.trim(),
-    interests: document.getElementById("interests").value.trim()
-  };
+ showMessage("profileMessage","Saving profile...");
 
-  document.getElementById("profileMessage").textContent =
-    "Saving profile...";
+ const {error}=await db.from("rgi_profiles")
+  .upsert(profile,{onConflict:"user_id"});
 
-  const { error } = await db
-    .from("rgi_profiles")
-    .upsert(profile, { onConflict: "user_id" });
+ if(error){
+  showMessage("profileMessage","Save error: "+error.message);
+  return;
+ }
 
-  if (error) {
-    document.getElementById("profileMessage").textContent =
-      "Save error: " + error.message;
-    return;
-  }
-
-  document.getElementById("profileMessage").textContent =
-    "Profile saved successfully!";
+ showMessage("profileMessage","Profile saved successfully!");
 }
 
 // LOGOUT
+async function signOut(){
+ const {error}=await db.auth.signOut();
 
-async function signOut() {
-  const { error } = await db.auth.signOut();
+ if(error){
+  showMessage("profileMessage",error.message);
+  return;
+ }
 
-  if (error) {
-    document.getElementById("profileMessage").textContent =
-      error.message;
-    return;
-  }
-
-  document.getElementById("profileSection").classList.add("hidden");
-  document.getElementById("authSection").classList.remove("hidden");
-  document.getElementById("profileMessage").textContent = "";
-  showMessage("Logged out successfully.");
+ showLogin();
+ showMessage("message","Logged out successfully.");
 }
 
+// HANDLE AUTH EVENTS
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==="PASSWORD_RECOVERY"){
+  hideAll();
+  document.getElementById("newPasswordSection").classList.remove("hidden");
+ }
+});
+
 // CHECK EXISTING SESSION
+async function checkSession(){
+ const {data}=await db.auth.getSession();
 
-async function checkSession() {
-  const { data } = await db.auth.getSession();
-
-  if (data.session) {
-    await loadProfile();
-  }
+ if(data.session){
+  await loadProfile();
+ }
 }
 
 checkSession();
 
 </script>
-
 </body>
 </html>
