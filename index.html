@@ -33,10 +33,7 @@ button{
 }
 button:hover{background:#1d4ed8}
 .secondary{background:#334155}
-.link{
- background:none;color:#93c5fd;text-decoration:underline;
- padding:8px
-}
+.link{background:none;color:#93c5fd;text-decoration:underline}
 .hidden{display:none}
 .message{text-align:center;padding:12px;color:#93c5fd;
  font-size:14px;overflow-wrap:anywhere}
@@ -45,6 +42,7 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
 </head>
 
 <body>
+
 <header>
  <div class="logo">RGI</div>
  <p>Roshan Global Identity</p>
@@ -52,7 +50,6 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
 
 <div class="container">
 
-<!-- LOGIN -->
 <section class="card" id="authSection">
  <h2>Welcome to RGI</h2>
 
@@ -69,11 +66,10 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
  <div class="message" id="message"></div>
 </section>
 
-<!-- FORGOT PASSWORD -->
 <section class="card hidden" id="forgotSection">
  <h2>Forgot Password?</h2>
  <p style="color:#9ca3af;text-align:center">
- Enter your registered email to receive a password reset link.
+ Enter your registered email to receive a reset link.
  </p>
 
  <label>Registered Email</label>
@@ -84,7 +80,6 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
  <div class="message" id="forgotMessage"></div>
 </section>
 
-<!-- NEW PASSWORD -->
 <section class="card hidden" id="newPasswordSection">
  <h2>Set New Password</h2>
 
@@ -98,7 +93,6 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
  <div class="message" id="newPasswordMessage"></div>
 </section>
 
-<!-- PROFILE -->
 <section class="card hidden" id="profileSection">
  <h2>My RGI Profile</h2>
 
@@ -128,24 +122,28 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
 
 <script>
 
+// =================================
 // SUPABASE CONNECTION
+// =================================
+
 const SUPABASE_URL =
 "https://ptiogwerjzvgbblgyzoa.supabase.co";
 
 const SUPABASE_KEY =
-"PASTE_YOUR_FULL_SB_PUBLISHABLE_KEY_HERE";
+"sb_publishable_gKPXxM0PEwrsyytdaEuBdw_-Kr1gxHt";
 
 const db = window.supabase.createClient(
  SUPABASE_URL,
  SUPABASE_KEY
 );
 
-// SHOW SECTIONS
+// =================================
+// PAGE NAVIGATION
+// =================================
+
 function hideAll(){
- document.getElementById("authSection").classList.add("hidden");
- document.getElementById("forgotSection").classList.add("hidden");
- document.getElementById("newPasswordSection").classList.add("hidden");
- document.getElementById("profileSection").classList.add("hidden");
+ ["authSection","forgotSection","newPasswordSection","profileSection"]
+ .forEach(id=>document.getElementById(id).classList.add("hidden"));
 }
 
 function showLogin(){
@@ -164,7 +162,10 @@ function showMessage(id,text){
  document.getElementById(id).textContent=text;
 }
 
-// SIGN UP
+// =================================
+// CREATE ACCOUNT
+// =================================
+
 async function signUp(){
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
@@ -173,6 +174,7 @@ async function signUp(){
   showMessage("message","Enter email and password.");
   return;
  }
+
  if(password.length<8){
   showMessage("message","Password must be at least 8 characters.");
   return;
@@ -180,7 +182,13 @@ async function signUp(){
 
  showMessage("message","Creating account...");
 
- const {data,error}=await db.auth.signUp({email,password});
+ const {data,error}=await db.auth.signUp({
+  email,
+  password,
+  options:{
+   emailRedirectTo:window.location.origin+window.location.pathname
+  }
+ });
 
  if(error){
   showMessage("message",error.message);
@@ -194,7 +202,10 @@ async function signUp(){
  }
 }
 
+// =================================
 // LOGIN
+// =================================
+
 async function signIn(){
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
@@ -206,7 +217,10 @@ async function signIn(){
 
  showMessage("message","Logging in...");
 
- const {error}=await db.auth.signInWithPassword({email,password});
+ const {error}=await db.auth.signInWithPassword({
+  email,
+  password
+ });
 
  if(error){
   showMessage("message",error.message);
@@ -216,12 +230,15 @@ async function signIn(){
  await loadProfile();
 }
 
-// SEND PASSWORD RESET EMAIL
+// =================================
+// FORGOT PASSWORD
+// =================================
+
 async function sendResetEmail(){
  const email=document.getElementById("resetEmail").value.trim();
 
  if(!email){
-  showMessage("forgotMessage","Please enter your email.");
+  showMessage("forgotMessage","Please enter your registered email.");
   return;
  }
 
@@ -239,10 +256,13 @@ async function sendResetEmail(){
  }
 
  showMessage("forgotMessage",
- "If the account exists, a password reset email has been sent. Check your inbox and spam folder.");
+ "If the account exists, a reset email has been sent. Check your inbox and spam folder.");
 }
 
-// UPDATE PASSWORD
+// =================================
+// RESET PASSWORD
+// =================================
+
 async function updatePassword(){
  const password=document.getElementById("newPassword").value;
  const confirm=document.getElementById("confirmPassword").value;
@@ -266,13 +286,16 @@ async function updatePassword(){
   return;
  }
 
- showMessage("newPasswordMessage","Password updated successfully! Please login.");
+ showMessage("newPasswordMessage","Password updated successfully!");
 
  await db.auth.signOut();
  setTimeout(showLogin,1500);
 }
 
+// =================================
 // LOAD PROFILE
+// =================================
+
 async function loadProfile(){
  const {data:sessionData}=await db.auth.getSession();
  const user=sessionData.session?.user;
@@ -301,7 +324,10 @@ async function loadProfile(){
  }
 }
 
+// =================================
 // SAVE PROFILE
+// =================================
+
 async function saveProfile(){
  const {data:sessionData}=await db.auth.getSession();
  const user=sessionData.session?.user;
@@ -340,7 +366,10 @@ async function saveProfile(){
  showMessage("profileMessage","Profile saved successfully!");
 }
 
+// =================================
 // LOGOUT
+// =================================
+
 async function signOut(){
  const {error}=await db.auth.signOut();
 
@@ -353,15 +382,21 @@ async function signOut(){
  showMessage("message","Logged out successfully.");
 }
 
-// HANDLE AUTH EVENTS
+// =================================
+// AUTH EVENT LISTENER
+// =================================
+
 db.auth.onAuthStateChange((event,session)=>{
- if(event==="PASSWORD_RECOVERY"){
+ if(event==="PASSWORD_RECOVERY" && session){
   hideAll();
   document.getElementById("newPasswordSection").classList.remove("hidden");
  }
 });
 
+// =================================
 // CHECK EXISTING SESSION
+// =================================
+
 async function checkSession(){
  const {data}=await db.auth.getSession();
 
