@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RGI | Roshan Global Identity</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #101827;
+      color: white;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+    }
+    main {
+      width: min(90%, 440px);
+      background: #1d293b;
+      padding: 28px;
+      border-radius: 18px;
+      box-sizing: border-box;
+    }
+    h1 { color: #60a5fa; }
+    input, textarea, button {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      box-sizing: border-box;
+      border-radius: 8px;
+      border: 1px solid #526078;
+      font-size: 15px;
+    }
+    button {
+      background: #2563eb;
+      color: white;
+      border: 0;
+      cursor: pointer;
+    }
+    #status { color: #93c5fd; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>RGI</h1>
+  <p>Roshan Global Identity</p>
+  <p>A secure identity profile platform.</p>
+
+  <section id="auth">
+    <h3>Login / Create account</h3>
+    <input id="email" type="email" placeholder="Your email">
+    <input id="password" type="password" placeholder="Password">
+    <button id="signup">Create account</button>
+    <button id="login">Login</button>
+  </section>
+
+  <section id="profile" class="hidden">
+    <h3>My Profile</h3>
+    <input id="fullName" placeholder="Full name">
+    <input id="displayName" placeholder="Display name">
+    <textarea id="bio" placeholder="About me"></textarea>
+    <input id="education" placeholder="Education">
+    <textarea id="interests" placeholder="Interests"></textarea>
+    <button id="save">Save profile</button>
+    <button id="logout">Logout</button>
+  </section>
+
+  <p id="status">Connect your RGI account.</p>
+</main>
+
+<script>
+  // Add your Supabase Project URL and publishable key here.
+  const SUPABASE_URL = "YOUR_PROJECT_URL";
+  const SUPABASE_KEY = "YOUR_PUBLISHABLE_KEY";
+
+  const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+  const $ = id => document.getElementById(id);
+  const status = message => $("status").textContent = message;
+
+  async function showSession() {
+    const { data: { user } } = await db.auth.getUser();
+
+    $("auth").classList.toggle("hidden", !!user);
+    $("profile").classList.toggle("hidden", !user);
+
+    if (user) {
+      const { data, error } = await db
+        .from("rgi_profiles")
+        .select("*")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (error) return status(error.message);
+
+      if (data) {
+        $("fullName").value = data.full_name || "";
+        $("displayName").value = data.display_name || "";
+        $("bio").value = data.bio || "";
+        $("education").value = data.education || "";
+        $("interests").value = data.interests || "";
+      }
+      status("Logged in: " + user.email);
+    }
+  }
+
+  $("signup").onclick = async () => {
+    const { error } = await db.auth.signUp({
+      email: $("email").value.trim(),
+      password: $("password").value
+    });
+    status(error ? error.message :
+      "Account created. Check your email if confirmation is required.");
+  };
+
+  $("login").onclick = async () => {
+    const { error } = await db.auth.signInWithPassword({
+      email: $("email").value.trim(),
+      password: $("password").value
+    });
+    if (error) return status(error.message);
+    await showSession();
+  };
+
+  $("save").onclick = async () => {
+    const { data: { user } } = await db.auth.getUser();
+    if (!user) return status("Please log in first.");
+
+    const profile = {
+      user_id: user.id,
+      full_name: $("fullName").value.trim(),
+      display_name: $("displayName").value.trim(),
+      bio: $("bio").value.trim(),
+      education: $("education").value.trim(),
+      interests: $("interests").value.trim()
+    };
+
+    if (!profile.full_name) {
+      return status("Full name is required.");
+    }
+
+    const { error } = await db
+      .from("rgi_profiles")
+      .upsert(profile, { onConflict: "user_id" });
+
+    status(error ? error.message : "Profile saved successfully!");
+  };
+
+  $("logout").onclick = async () => {
+    await db.auth.signOut();
+    await showSession();
+    status("Logged out.");
+  };
+
+  showSession();
+</script>
+</body>
+</html>
