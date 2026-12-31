@@ -336,7 +336,7 @@ async function refreshPhoto(){
   return;
  }
  const {data,error}=await db.storage
-  .from("rgi-profile-photos")
+  .from("RGI-Profile-Photo")
   .createSignedUrl(currentPhotoPath,3600);
  if(error){
   showPhoto(null);
