@@ -369,7 +369,7 @@ async function uploadPhoto(event){
  const extension=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
  const path=user.id+"/avatar."+extension;
  showMessage("profileMessage","Uploading photo...");
- const {error}=await db.storage.from("rgi-profile-photos").upload(path,file,{
+ const {error}=await db.storage.from("RGI-Profile-Photo").upload(path,file,{
   upsert:true,
   contentType:file.type,
   cacheControl:"3600"
@@ -395,7 +395,7 @@ async function removePhoto(){
   showMessage("profileMessage","No profile photo to remove.");
   return;
  }
- const {error}=await db.storage.from("rgi-profile-photos").remove([currentPhotoPath]);
+ const {error}=await db.storage.from("RGI-Profile-Photo").remove([currentPhotoPath]);
  if(error){
   showMessage("profileMessage","Photo removal error: "+error.message);
   return;
