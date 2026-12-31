@@ -367,10 +367,13 @@ async function uploadPhoto(event){
   return;
  }
  const extension=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
- const path=user.id+"/avatar."+extension;
+ // Use a new object name for every upload. This avoids an UPDATE operation
+ // when replacing an existing photo and keeps the path inside the user's folder.
+ const path=user.id+"/avatar-"+Date.now()+"."+extension;
+ const previousPhotoPath=currentPhotoPath;
  showMessage("profileMessage","Uploading photo...");
  const {error}=await db.storage.from("RGI-Profile-Photo").upload(path,file,{
-  upsert:true,
+  upsert:false,
   contentType:file.type,
   cacheControl:"3600"
  });
@@ -385,6 +388,14 @@ async function uploadPhoto(event){
   showMessage("profileMessage","Photo uploaded, but profile save failed. Please press Save Profile.");
  }else{
   await refreshPhoto();
+  if(previousPhotoPath && previousPhotoPath!==path){
+   const {error:removeError}=await db.storage.from("RGI-Profile-Photo").remove([previousPhotoPath]);
+   if(removeError){
+    showMessage("profileMessage","New photo saved. The previous photo could not be removed: "+removeError.message);
+    event.target.value="";
+    return;
+   }
+  }
   showMessage("profileMessage","Profile photo uploaded and saved!");
  }
  event.target.value="";
