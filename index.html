@@ -37,6 +37,12 @@ button:hover{background:#1d4ed8}
 .hidden{display:none}
 .message{text-align:center;padding:12px;color:#93c5fd;
  font-size:14px;overflow-wrap:anywhere}
+.avatar-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;margin:8px 0 20px}
+.avatar{width:116px;height:116px;border-radius:50%;object-fit:cover;border:3px solid #60a5fa;background:#0b1020}
+.avatar-placeholder{width:116px;height:116px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#26344f;border:3px solid #60a5fa;color:#bfdbfe;font-size:38px;font-weight:bold}
+.photo-actions{display:flex;gap:8px;width:100%}
+.photo-actions button{flex:1}
+.small-note{color:#94a3b8;font-size:12px;text-align:center;margin:0 0 12px}
 footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
 </style>
 </head>
@@ -96,6 +102,17 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
 <section class="card hidden" id="profileSection">
  <h2>My RGI Profile</h2>
 
+ <div class="avatar-wrap">
+  <img id="profilePhoto" class="avatar hidden" alt="Profile photo">
+  <div id="photoPlaceholder" class="avatar-placeholder">RGI</div>
+  <div class="photo-actions">
+   <button type="button" onclick="document.getElementById('photoInput').click()">Upload / Change Photo</button>
+   <button type="button" class="secondary" onclick="removePhoto()">Remove Photo</button>
+  </div>
+  <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="uploadPhoto(event)">
+  <p class="small-note">JPG, PNG or WEBP · Maximum 5 MB</p>
+ </div>
+
  <label>Full Name</label>
  <input id="fullName" placeholder="Enter full name">
 
@@ -136,6 +153,9 @@ const db = window.supabase.createClient(
  SUPABASE_URL,
  SUPABASE_KEY
 );
+
+// Current user's private profile-photo object path
+let currentPhotoPath = null;
 
 // =================================
 // PAGE NAVIGATION
@@ -293,6 +313,100 @@ async function updatePassword(){
 }
 
 // =================================
+// PROFILE PHOTO HELPERS
+// =================================
+
+function showPhoto(url){
+ const img=document.getElementById("profilePhoto");
+ const placeholder=document.getElementById("photoPlaceholder");
+ if(url){
+  img.src=url;
+  img.classList.remove("hidden");
+  placeholder.classList.add("hidden");
+ }else{
+  img.removeAttribute("src");
+  img.classList.add("hidden");
+  placeholder.classList.remove("hidden");
+ }
+}
+
+async function refreshPhoto(){
+ if(!currentPhotoPath){
+  showPhoto(null);
+  return;
+ }
+ const {data,error}=await db.storage
+  .from("rgi-profile-photos")
+  .createSignedUrl(currentPhotoPath,3600);
+ if(error){
+  showPhoto(null);
+  showMessage("profileMessage","Photo preview error: "+error.message);
+  return;
+ }
+ showPhoto(data.signedUrl);
+}
+
+async function uploadPhoto(event){
+ const file=event.target.files[0];
+ if(!file)return;
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+  showMessage("profileMessage","Please select a JPG, PNG or WEBP image.");
+  event.target.value="";
+  return;
+ }
+ if(file.size>5*1024*1024){
+  showMessage("profileMessage","Photo must be 5 MB or smaller.");
+  event.target.value="";
+  return;
+ }
+ const {data:sessionData}=await db.auth.getSession();
+ const user=sessionData.session?.user;
+ if(!user){
+  showMessage("profileMessage","Please login again.");
+  event.target.value="";
+  return;
+ }
+ const extension=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+ const path=user.id+"/avatar."+extension;
+ showMessage("profileMessage","Uploading photo...");
+ const {error}=await db.storage.from("rgi-profile-photos").upload(path,file,{
+  upsert:true,
+  contentType:file.type,
+  cacheControl:"3600"
+ });
+ if(error){
+  showMessage("profileMessage","Photo upload error: "+error.message);
+  event.target.value="";
+  return;
+ }
+ currentPhotoPath=path;
+ const saved=await persistProfile();
+ if(!saved){
+  showMessage("profileMessage","Photo uploaded, but profile save failed. Please press Save Profile.");
+ }else{
+  await refreshPhoto();
+  showMessage("profileMessage","Profile photo uploaded and saved!");
+ }
+ event.target.value="";
+}
+
+async function removePhoto(){
+ if(!currentPhotoPath){
+  showMessage("profileMessage","No profile photo to remove.");
+  return;
+ }
+ const {error}=await db.storage.from("rgi-profile-photos").remove([currentPhotoPath]);
+ if(error){
+  showMessage("profileMessage","Photo removal error: "+error.message);
+  return;
+ }
+ currentPhotoPath=null;
+ showPhoto(null);
+ const saved=await persistProfile();
+ showMessage("profileMessage",saved?"Profile photo removed.":"Photo removed. Press Save Profile to save the change.");
+}
+
+// =================================
 // LOAD PROFILE
 // =================================
 
@@ -321,6 +435,11 @@ async function loadProfile(){
   document.getElementById("bio").value=data.bio||"";
   document.getElementById("education").value=data.education||"";
   document.getElementById("interests").value=data.interests||"";
+  currentPhotoPath=data.photo_path||null;
+  await refreshPhoto();
+ }else{
+  currentPhotoPath=null;
+  showPhoto(null);
  }
 }
 
@@ -328,42 +447,39 @@ async function loadProfile(){
 // SAVE PROFILE
 // =================================
 
-async function saveProfile(){
+async function persistProfile(){
  const {data:sessionData}=await db.auth.getSession();
  const user=sessionData.session?.user;
-
  if(!user){
   showMessage("profileMessage","Please login again.");
-  return;
+  return false;
  }
-
  const fullName=document.getElementById("fullName").value.trim();
-
  if(!fullName){
-  showMessage("profileMessage","Full Name is required.");
-  return;
+  showMessage("profileMessage","Full Name is required before saving your profile or photo.");
+  return false;
  }
-
  const profile={
   user_id:user.id,
   full_name:fullName,
   display_name:document.getElementById("displayName").value.trim(),
   bio:document.getElementById("bio").value.trim(),
   education:document.getElementById("education").value.trim(),
-  interests:document.getElementById("interests").value.trim()
+  interests:document.getElementById("interests").value.trim(),
+  photo_path:currentPhotoPath
  };
-
- showMessage("profileMessage","Saving profile...");
-
- const {error}=await db.from("rgi_profiles")
-  .upsert(profile,{onConflict:"user_id"});
-
+ const {error}=await db.from("rgi_profiles").upsert(profile,{onConflict:"user_id"});
  if(error){
   showMessage("profileMessage","Save error: "+error.message);
-  return;
+  return false;
  }
+ return true;
+}
 
- showMessage("profileMessage","Profile saved successfully!");
+async function saveProfile(){
+ showMessage("profileMessage","Saving profile...");
+ const saved=await persistProfile();
+ if(saved)showMessage("profileMessage","Profile saved successfully!");
 }
 
 // =================================
