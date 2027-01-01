@@ -236,8 +236,8 @@ function showLogin(){
  document.getElementById("authSection").classList.remove("hidden");
 }
 
-function showProfileSection(){hideAll();document.getElementById("profileSection").classList.remove("hidden");}
-function showSearchSection(){hideAll();document.getElementById("searchSection").classList.remove("hidden");}
+function showProfileSection(){hideAll();document.getElementById("dashboardGrid").classList.remove("hidden");}
+function showSearchSection(){hideAll();document.getElementById("dashboardGrid").classList.remove("hidden");}
 function showDeleteSection(){hideAll();document.getElementById("deleteSection").classList.remove("hidden");document.getElementById("deleteEmail").value=document.getElementById("email").value.trim();}
 
 function showForgot(){
@@ -521,7 +521,7 @@ async function loadProfile(){
  if(!user)return;
 
  hideAll();
- document.getElementById("profileSection").classList.remove("hidden");
+ document.getElementById("dashboardGrid").classList.remove("hidden");
 
  const {data,error}=await db.from("rgi_profiles")
   .select("*")
