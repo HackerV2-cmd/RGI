@@ -10,22 +10,22 @@
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:#0b1020;color:white;
+ margin:0;background:#f4f7fb;color:#172033;
  font-family:Arial,sans-serif;min-height:100vh
 }
-header{text-align:center;padding:22px;border-bottom:1px solid #29334d}
-.logo{font-size:30px;font-weight:bold;color:#60a5fa}
-header p{color:#9ca3af}
+header{text-align:center;padding:22px;border-bottom:1px solid #e2e8f0;background:#fff}
+.logo{font-size:30px;font-weight:bold;color:#2563eb}
+header p{color:#64748b}
 .container{width:90%;max-width:480px;margin:35px auto}
-.card{background:#151e32;padding:25px;border-radius:16px;border:1px solid #29334d}
+.card{background:#fff;padding:25px;border-radius:16px;border:1px solid #e2e8f0;box-shadow:0 8px 28px rgba(15,23,42,.06)}
 h2{text-align:center;margin-top:0}
 input,textarea{
  width:100%;padding:13px;margin:8px 0 15px;
  border-radius:8px;border:1px solid #39465f;
- background:#0b1020;color:white;font-size:15px
+ background:#fff;color:#172033;font-size:15px
 }
 textarea{min-height:90px;resize:vertical}
-label{color:#cbd5e1;font-size:14px}
+label{color:#334155;font-size:14px}
 button{
  width:100%;padding:13px;border:0;border-radius:8px;
  background:#2563eb;color:white;font-size:15px;
@@ -44,13 +44,13 @@ button:hover{background:#1d4ed8}
 .photo-actions button{flex:1}
 .small-note{color:#94a3b8;font-size:12px;text-align:center;margin:0 0 12px}
 footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
-.public-box{background:#0b1020;padding:15px;border-radius:10px;margin:15px 0}
+.public-box{background:#f8fafc;padding:15px;border-radius:10px;margin:15px 0}
 .public-box label{display:flex;align-items:center;gap:10px}
 .public-box input{width:20px;height:20px;margin:0}
-.user-card{background:#0b1020;padding:15px;margin:12px 0;border-radius:12px;border:1px solid #39465f}
+.user-card{background:#f8fafc;padding:15px;margin:12px 0;border-radius:12px;border:1px solid #39465f}
 .user-card h3{color:#93c5fd;margin-top:0}
 .user-card img{width:85px;height:85px;border-radius:50%;object-fit:cover;border:2px solid #60a3fa}
-.user-card p{color:#cbd5e1;overflow-wrap:anywhere}
+.user-card p{color:#475569;overflow-wrap:anywhere}
 </style>
 </head>
 
@@ -114,8 +114,8 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
   <div id="photoPlaceholder" class="avatar-placeholder">RGI</div>
 
   <div class="photo-actions">
-   <button type="button" onclick="document.getElementById('photoInput').click()">Upload / Change Photo</button>
-   <button type="button" class="secondary" onclick="removePhoto()">Remove Photo</button>
+   <button type="button" id="uploadPhotoButton" onclick="document.getElementById('photoInput').click()">Upload Photo</button>
+   <button type="button" id="removePhotoButton" class="secondary hidden" onclick="removePhoto()">Remove Photo</button>
   </div>
 
   <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="uploadPhoto(event)">
@@ -148,25 +148,34 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
  </div>
 
  <button onclick="saveProfile()">Save Profile</button>
-
- <hr style="border-color:#29334d;margin:25px 0">
-
- <h2>Explore RGI Users</h2>
-
- <input type="text" id="searchUsers" placeholder="Search by display name...">
-
- <button onclick="searchPublicUsers()">Search Users</button>
-
- <div id="searchResults"></div>
-
+ <button class="secondary" onclick="showSearchSection()">Search Profiles</button>
+ <button class="secondary" onclick="showDeleteSection()">Delete Account</button>
  <button class="secondary" onclick="signOut()">Logout</button>
 
  <div class="message" id="profileMessage"></div>
 </section>
 
+<section class="card hidden" id="searchSection">
+ <h2>Search Profiles</h2>
+ <input type="text" id="searchUsers" placeholder="Search by display name...">
+ <button onclick="searchPublicUsers()">Search Profiles</button>
+ <div id="searchResults"></div>
+ <button class="secondary" onclick="showProfileSection()">Back to My RGI Profile</button>
+</section>
+
+<section class="card hidden" id="deleteSection">
+ <h2>Delete Account Permanently</h2>
+ <p style="color:#64748b">Confirm your registered Gmail and password to permanently delete your RGI account and profile photo.</p>
+ <label>Gmail</label><input type="email" id="deleteEmail" placeholder="Enter your registered Gmail">
+ <label>Password</label><input type="password" id="deletePassword" placeholder="Enter your password">
+ <button style="background:#dc2626" onclick="deleteAccount()">Permanently Delete Account</button>
+ <button class="secondary" onclick="showProfileSection()">Cancel</button>
+ <div class="message" id="deleteMessage"></div>
+</section>
+
 </div>
 
-<footer>RGI — Roshan Global Identity</footer>
+<footer>Roshan Global Identity</footer>
 
 <script>
 
@@ -182,7 +191,8 @@ const SUPABASE_KEY =
 
 const db = window.supabase.createClient(
  SUPABASE_URL,
- SUPABASE_KEY
+ SUPABASE_KEY,
+ {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:true}}
 );
 
 let currentPhotoPath = null;
@@ -192,7 +202,7 @@ let currentPhotoPath = null;
 // =================================
 
 function hideAll(){
- ["authSection","forgotSection","newPasswordSection","profileSection"]
+ ["authSection","forgotSection","newPasswordSection","profileSection","searchSection","deleteSection"]
  .forEach(id=>document.getElementById(id).classList.add("hidden"));
 }
 
@@ -200,6 +210,10 @@ function showLogin(){
  hideAll();
  document.getElementById("authSection").classList.remove("hidden");
 }
+
+function showProfileSection(){hideAll();document.getElementById("profileSection").classList.remove("hidden");}
+function showSearchSection(){hideAll();document.getElementById("searchSection").classList.remove("hidden");}
+function showDeleteSection(){hideAll();document.getElementById("deleteSection").classList.remove("hidden");document.getElementById("deleteEmail").value=document.getElementById("email").value.trim();}
 
 function showForgot(){
  hideAll();
@@ -346,6 +360,11 @@ async function updatePassword(){
 // PROFILE PHOTO
 // =================================
 
+function syncPhotoButtons(hasPhoto){
+ document.getElementById("uploadPhotoButton").classList.toggle("hidden",!!hasPhoto);
+ document.getElementById("removePhotoButton").classList.toggle("hidden",!hasPhoto);
+}
+
 function showPhoto(url){
  const img=document.getElementById("profilePhoto");
  const placeholder=document.getElementById("photoPlaceholder");
@@ -354,10 +373,12 @@ function showPhoto(url){
   img.src=url;
   img.classList.remove("hidden");
   placeholder.classList.add("hidden");
+  syncPhotoButtons(true);
  }else{
   img.removeAttribute("src");
   img.classList.add("hidden");
   placeholder.classList.remove("hidden");
+  syncPhotoButtons(false);
  }
 }
 
@@ -511,6 +532,7 @@ async function loadProfile(){
   currentPhotoPath=null;
   document.getElementById("isPublic").checked=false;
   showPhoto(null);
+  showMessage("profileMessage","Invalid login credentials , First create your profile");
  }
 
  document.getElementById("searchResults").innerHTML="";
@@ -664,6 +686,25 @@ async function searchPublicUsers(){
 // LOGOUT
 // =================================
 
+async function deleteAccount(){
+ const email=document.getElementById("deleteEmail").value.trim();
+ const password=document.getElementById("deletePassword").value;
+ if(!email||!password){showMessage("deleteMessage","Enter your Gmail and password.");return;}
+ showMessage("deleteMessage","Verifying account...");
+ const {data:authData,error:authError}=await db.auth.signInWithPassword({email,password});
+ if(authError||!authData.user){showMessage("deleteMessage","Invalid Gmail or password.");return;}
+ const {data:sessionData}=await db.auth.getSession();
+ const token=sessionData.session?.access_token;
+ if(!token){showMessage("deleteMessage","Could not verify your session. Please login again.");return;}
+ showMessage("deleteMessage","Deleting account...");
+ try{
+  const response=await fetch(SUPABASE_URL+"/functions/v1/delete-rgi-account",{method:"POST",headers:{"Authorization":"Bearer "+token,"apikey":SUPABASE_KEY,"Content-Type":"application/json"},body:"{}"});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||"Deletion service is not deployed yet.");
+  currentPhotoPath=null;showPhoto(null);showLogin();showMessage("message","Your RGI account has been permanently deleted.");
+ }catch(err){showMessage("deleteMessage",err.message);}
+}
+
 async function signOut(){
  const {error}=await db.auth.signOut();
 
@@ -696,11 +737,8 @@ db.auth.onAuthStateChange((event,session)=>{
 // =================================
 
 async function checkSession(){
- const {data}=await db.auth.getSession();
-
- if(data.session){
-  await loadProfile();
- }
+ await db.auth.signOut({scope:"local"});
+ showLogin();
 }
 
 checkSession();
