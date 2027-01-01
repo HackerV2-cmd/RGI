@@ -122,6 +122,17 @@ header{padding:12px}header p{margin:6px 0 0}
 .tabs button[aria-pressed="true"]{background:#1e40af;color:#fff}
 .dashboard-grid .card{box-shadow:none}
 .dashboard-grid .card.off{display:none}
+.user-head{display:flex;align-items:center;gap:12px}
+.user-head h3{margin:0;min-width:0;overflow-wrap:anywhere}
+.user-avatar{width:56px;height:56px;flex:none;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#24694e;color:#fff;font-size:22px;font-weight:bold}
+.user-card .user-avatar img{width:100%;height:100%;border:0}
+.me-head{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:10px}
+.me-head .avatar,.me-head .avatar-placeholder{width:76px;height:76px;flex:none;margin:0;font-size:22px}
+.me-head h3{margin:0;min-width:0;overflow-wrap:anywhere}
+img.user-avatar{object-fit:cover}
+#profileSection select{width:100%;box-sizing:border-box;padding:12px;border-radius:8px;margin:6px 0 12px;font-size:15px}
+.extra-row{border:1px solid #565e6b;border-radius:10px;padding:8px;margin:10px 0}
+#profileSection .add-field{width:auto;padding:7px 14px;font-size:13px}
 </style>
 </head>
 
@@ -189,8 +200,11 @@ header{padding:12px}header p{margin:6px 0 0}
  <h2>My RGI Account</h2>
 
  <div class="avatar-wrap">
-  <img id="profilePhoto" class="avatar hidden" alt="Profile photo">
-  <div id="photoPlaceholder" class="avatar-placeholder">RGI</div>
+  <div class="me-head">
+   <img id="profilePhoto" class="avatar hidden" alt="Profile photo">
+   <div id="photoPlaceholder" class="avatar-placeholder">RGI</div>
+   <h3 id="myName">Your name</h3>
+  </div>
 
   <div class="photo-actions">
    <button type="button" id="uploadPhotoButton" onclick="document.getElementById('photoInput').click()">Upload Photo</button>
@@ -205,7 +219,7 @@ header{padding:12px}header p{margin:6px 0 0}
  <input id="fullName" placeholder="Enter full name">
 
  <label>Display Name</label>
- <input id="displayName" placeholder="Display name">
+ <input id="displayName" placeholder="Display name" oninput="showMyName()">
 
  <label>About Me</label>
  <textarea id="bio" placeholder="Write something about yourself"></textarea>
@@ -215,6 +229,18 @@ header{padding:12px}header p{margin:6px 0 0}
 
  <label>Interests</label>
  <input id="interests" placeholder="Your interests">
+
+ <label for="state">State *</label>
+ <select id="state" onchange="pickState()"><option value="">Select state</option></select>
+ <label for="district">District *</label>
+ <select id="district" onchange="pickDistrict()"><option value="">Select district</option></select>
+ <label for="village">Village / Town *</label>
+ <select id="village" onchange="pickVillage()"><option value="">Select village</option></select>
+ <input id="villageOther" class="hidden" placeholder="Type village / town name">
+
+ <div id="extraFields"></div>
+ <button type="button" class="add-field" onclick="addField()">+ Add</button>
+ <p class="small-note">Public profile mein ye details (jaise contact number) doosron ko dikhengi.</p>
 
  <div class="public-box">
   <label>
@@ -313,6 +339,9 @@ function clearForms(){
  ["profileMessage","deleteMessage","message"].forEach(id=>showMessage(id,""));
  currentPhotoPath=null;
  showPhoto(null);
+ showMyName();
+ document.getElementById("extraFields").innerHTML="";
+ setLocation("","","");
 }
 
 function openDashboard(){
@@ -656,9 +685,120 @@ async function loadProfile(){
  document.getElementById("interests").value=data.interests||"";
  document.getElementById("isPublic").checked=data.is_public===true;
  currentPhotoPath=data.photo_path||null;
+ showMyName();
+ (Array.isArray(data.extra_fields)?data.extra_fields:[]).forEach(f=>addField(f.label,f.value));
+ await setLocation(data.state,data.district,data.village);
  searchPublicUsers();
  await refreshPhoto();
 }
+
+// =================================
+// LOCATION + EXTRA FIELDS
+// =================================
+
+const GEO="https://cdn.jsdelivr.net/gh/pranshumaheshwari/Indian-Cities-and-Villages@6a2a90502de2c22d6b81e9f230cbb69f8461a3f7/By%20States/";
+const STATES=["Andaman & Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh", "Chhattisgarh", "Dadra & Nagar Haveli", "Daman & Diu", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu & Kashmir", "Jharkhand", "Karnataka", "Kerala", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal"];
+const OTHER="__other";
+const byId=id=>document.getElementById(id);
+let geoData=[];
+let geoRun=0;
+
+function fill(id,first,list){
+ const select=byId(id);
+ select.replaceChildren(new Option(first,""),...list.map(v=>new Option(v,v)));
+}
+
+function choose(id,value){
+ const select=byId(id);
+ if(value&&![...select.options].some(o=>o.value===value))select.add(new Option(value,value));
+ select.value=value||"";
+}
+
+async function pickState(){
+ const run=++geoRun;
+ const state=byId("state").value;
+ geoData=[];
+ fill("district",state?"Loading...":"Select district",[]);
+ fill("village","Select village",[]);
+ pickVillage();
+ if(!state)return;
+ try{
+  const response=await fetch(GEO+encodeURIComponent(state)+".json");
+  if(!response.ok)throw new Error();
+  const json=await response.json();
+  if(run!==geoRun)return;
+  geoData=json.districts;
+  fill("district","Select district",geoData.map(d=>d.district).sort());
+ }catch(e){
+  if(run!==geoRun)return;
+  fill("district","Select district",[]);
+  showMessage("profileMessage","Could not load districts. Select the state again.");
+ }
+}
+
+function pickDistrict(){
+ const district=geoData.find(d=>d.district===byId("district").value);
+ const villages=district?district.subDistricts.flatMap(t=>t.villages.map(v=>v+", "+t.subDistrict)):[];
+ fill("village","Select village",[...new Set(villages)].sort());
+ if(district)byId("village").add(new Option("Not in list",OTHER));
+ pickVillage();
+}
+
+function pickVillage(){
+ byId("villageOther").classList.toggle("hidden",byId("village").value!==OTHER);
+}
+
+async function setLocation(state,district,village){
+ byId("villageOther").value="";
+ choose("state",state);
+ const loading=pickState();
+ const run=geoRun;
+ await loading;
+ if(run!==geoRun)return;
+ choose("district",district);
+ pickDistrict();
+ choose("village",village);
+ pickVillage();
+}
+
+// Empty object when incomplete, so a photo change never wipes a saved location
+function readLocation(){
+ const state=byId("state").value;
+ const district=byId("district").value;
+ let village=byId("village").value;
+ if(village===OTHER)village=byId("villageOther").value.trim();
+ return state&&district&&village?{state,district,village}:{};
+}
+
+function addField(label="",value=""){
+ const row=document.createElement("div");
+ row.className="extra-row";
+ const name=document.createElement("input");
+ name.placeholder="Name (Contact, Insta ID...)";
+ name.value=label;
+ const detail=document.createElement("input");
+ detail.placeholder="Details";
+ detail.value=value;
+ const remove=document.createElement("button");
+ remove.type="button";
+ remove.className="secondary";
+ remove.textContent="Remove";
+ remove.onclick=()=>row.remove();
+ row.append(name,detail,remove);
+ byId("extraFields").append(row);
+}
+
+function readFields(){
+ return [...document.querySelectorAll(".extra-row")]
+  .map(row=>{const [name,detail]=row.querySelectorAll("input");return{label:name.value.trim(),value:detail.value.trim()};})
+  .filter(f=>f.label&&f.value);
+}
+
+function showMyName(){
+ byId("myName").textContent=byId("displayName").value.trim()||"Your name";
+}
+
+STATES.forEach(s=>byId("state").add(new Option(s,s)));
 
 // =================================
 // SAVE PROFILE
@@ -688,6 +828,8 @@ async function persistProfile(){
   education:document.getElementById("education").value.trim(),
   interests:document.getElementById("interests").value.trim(),
   photo_path:currentPhotoPath,
+  extra_fields:readFields(),
+  ...readLocation(),
   is_public:document.getElementById("isPublic").checked
  };
 
@@ -704,6 +846,11 @@ async function persistProfile(){
 }
 
 async function saveProfile(){
+ if(!readLocation().state){
+  showMessage("profileMessage","State, District and Village are compulsory.");
+  return;
+ }
+
  showMessage("profileMessage","Saving profile...");
 
  const saved=await persistProfile();
@@ -750,7 +897,7 @@ async function searchPublicUsers(){
 
  const {data,error}=await db
   .from("rgi_profiles")
-  .select("full_name,display_name,bio,education,interests,photo_path")
+  .select("full_name,display_name,bio,education,interests,photo_path,state,district,village,extra_fields")
   .eq("is_public",true)
   .neq("user_id",user.id)
   .ilike("display_name",exactName)
@@ -780,7 +927,10 @@ async function searchPublicUsers(){
 
   const heading=document.createElement("h3");
   heading.textContent=person.display_name||person.full_name;
-  card.appendChild(heading);
+  const head=document.createElement("div");
+  head.className="user-head";
+  head.append(heading);
+  card.appendChild(head);
 
   if(person.photo_path){
 
@@ -793,14 +943,17 @@ async function searchPublicUsers(){
     const img=document.createElement("img");
     img.src=photoData.signedUrl;
     img.alt="Public profile photo";
-    card.appendChild(img);
+    img.className="user-avatar";
+    head.prepend(img);
    }
   }
 
   const fields=[
    ["About",person.bio],
    ["Education",person.education],
-   ["Interests",person.interests]
+   ["Interests",person.interests],
+   ["Location",[person.village,person.district,person.state].filter(Boolean).join(", ")],
+   ...(Array.isArray(person.extra_fields)?person.extra_fields.map(f=>[f.label,f.value]):[])
   ];
 
   fields.forEach(([label,value])=>{
