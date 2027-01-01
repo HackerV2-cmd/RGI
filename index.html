@@ -18,7 +18,10 @@ body{
 header{text-align:center;padding:22px;border-bottom:1px solid #e2e8f0;background:#fff}
 .logo{font-size:30px;font-weight:bold;color:#2563eb}
 header p{color:#64748b}
-.container{width:90%;max-width:480px;margin:35px auto}
+.container{width:94%;max-width:1180px;margin:35px auto}
+.dashboard-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:20px;align-items:start}
+.dashboard-grid .card{min-width:0}
+@media(max-width:800px){.dashboard-grid{grid-template-columns:1fr}.container{width:92%}}
 .card{background:#fff;padding:25px;border-radius:16px;border:1px solid #e2e8f0;box-shadow:0 8px 28px rgba(15,23,42,.06)}
 h2{text-align:center;margin-top:0}
 input,textarea{
@@ -113,7 +116,7 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
  <div class="message" id="newPasswordMessage"></div>
 </section>
 
-<section class="card hidden" id="profileSection">
+<div class="dashboard-grid hidden" id="dashboardGrid">\n<section class="card" id="profileSection">
  <h2>My RGI Profile</h2>
 
  <div class="avatar-wrap">
@@ -162,7 +165,7 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
  <div class="message" id="profileMessage"></div>
 </section>
 
-<section class="card hidden" id="searchSection">
+<section class="card" id="searchSection">
  <h2>Search Profiles</h2>
  <input type="text" id="searchUsers" placeholder="Search by display name...">
  <button onclick="searchPublicUsers()">Search Profiles</button>
@@ -220,7 +223,7 @@ let pendingPhotoFile = null;
 // =================================
 
 function hideAll(){
- ["authSection","forgotSection","newPasswordSection","profileSection","searchSection","deleteSection"]
+ ["authSection","forgotSection","newPasswordSection","dashboardGrid","deleteSection"]
  .forEach(id=>document.getElementById(id).classList.add("hidden"));
 }
 
