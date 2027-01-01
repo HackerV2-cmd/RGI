@@ -6,6 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RGI | Roshan Global Identity</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css">
+<script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
 
 <style>
 *{box-sizing:border-box}
@@ -43,6 +45,10 @@ button:hover{background:#1d4ed8}
 .photo-actions{display:flex;gap:8px;width:100%}
 .photo-actions button{flex:1}
 .small-note{color:#94a3b8;font-size:12px;text-align:center;margin:0 0 12px}
+.crop-modal{position:fixed;inset:0;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:18px;z-index:1000}
+.crop-panel{background:#fff;color:#172033;width:min(560px,100%);padding:18px;border-radius:14px}
+.crop-stage{height:min(58vh,420px);margin:12px 0}
+.crop-stage img{display:block;max-width:100%;max-height:100%}
 footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
 .public-box{background:#f8fafc;padding:15px;border-radius:10px;margin:15px 0}
 .public-box label{display:flex;align-items:center;gap:10px}
@@ -175,6 +181,15 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
 
 </div>
 
+<div id="cropModal" class="crop-modal hidden">
+ <div class="crop-panel">
+  <h2>Crop Profile Photo</h2>
+  <div class="crop-stage"><img id="cropImage" alt="Crop your profile photo"></div>
+  <button onclick="applyPhotoCrop()">Use This Photo</button>
+  <button class="secondary" onclick="cancelPhotoCrop()">Cancel</button>
+ </div>
+</div>
+
 <footer>Roshan Global Identity</footer>
 
 <script>
@@ -196,6 +211,8 @@ const db = window.supabase.createClient(
 );
 
 let currentPhotoPath = null;
+let photoCropper = null;
+let pendingPhotoFile = null;
 
 // =================================
 // PAGE NAVIGATION
@@ -404,68 +421,58 @@ async function refreshPhoto(){
 async function uploadPhoto(event){
  const file=event.target.files[0];
  if(!file)return;
-
  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
-  showMessage("profileMessage","Please select a JPG, PNG or WEBP image.");
-  event.target.value="";
-  return;
+  showMessage("profileMessage","Please select a JPG, PNG or WEBP image.");event.target.value="";return;
  }
-
  if(file.size>5*1024*1024){
-  showMessage("profileMessage","Photo must be 5 MB or smaller.");
-  event.target.value="";
-  return;
+  showMessage("profileMessage","Photo must be 5 MB or smaller.");event.target.value="";return;
  }
+ pendingPhotoFile=file;
+ const image=document.getElementById("cropImage");
+ image.src=URL.createObjectURL(file);
+ document.getElementById("cropModal").classList.remove("hidden");
+ image.onload=()=>{
+  if(photoCropper)photoCropper.destroy();
+  photoCropper=new Cropper(image,{aspectRatio:1,viewMode:1,autoCropArea:.85,background:false});
+ };
+}
 
+function cancelPhotoCrop(){
+ document.getElementById("cropModal").classList.add("hidden");
+ if(photoCropper){photoCropper.destroy();photoCropper=null;}
+ if(pendingPhotoFile)URL.revokeObjectURL(document.getElementById("cropImage").src);
+ pendingPhotoFile=null;document.getElementById("photoInput").value="";
+}
+
+async function applyPhotoCrop(){
+ if(!photoCropper)return;
+ const button=document.querySelector("#cropModal button");
+ button.disabled=true;
+ const canvas=photoCropper.getCroppedCanvas({width:800,height:800,imageSmoothingQuality:"high"});
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.9));
+ if(!blob){button.disabled=false;showMessage("profileMessage","Could not crop this image.");return;}
+ const file=new File([blob],"rgi-profile.jpg",{type:"image/jpeg"});
+ document.getElementById("cropModal").classList.add("hidden");
+ photoCropper.destroy();photoCropper=null;pendingPhotoFile=null;
  const {data:sessionData}=await db.auth.getSession();
  const user=sessionData.session?.user;
-
- if(!user){
-  showMessage("profileMessage","Please login again.");
-  event.target.value="";
-  return;
- }
-
- const extension=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
- const path=user.id+"/avatar-"+Date.now()+"."+extension;
+ if(!user){button.disabled=false;showMessage("profileMessage","Please login again.");return;}
+ const path=user.id+"/avatar-"+Date.now()+".jpg";
  const previousPhotoPath=currentPhotoPath;
-
- showMessage("profileMessage","Uploading photo...");
-
- const {error}=await db.storage.from("RGI-Profile-Photo").upload(path,file,{
-  upsert:false,
-  contentType:file.type,
-  cacheControl:"3600"
- });
-
- if(error){
-  showMessage("profileMessage","Photo upload error: "+error.message);
-  event.target.value="";
-  return;
- }
-
+ showMessage("profileMessage","Uploading cropped photo...");
+ const {error}=await db.storage.from("RGI-Profile-Photo").upload(path,file,{upsert:false,contentType:"image/jpeg",cacheControl:"3600"});
+ if(error){button.disabled=false;showMessage("profileMessage","Photo upload error: "+error.message);return;}
  currentPhotoPath=path;
  const saved=await persistProfile();
-
- if(!saved){
-  showMessage("profileMessage","Photo uploaded, but profile save failed. Please press Save Profile.");
- }else{
-  await refreshPhoto();
-
-  if(previousPhotoPath && previousPhotoPath!==path){
-   const {error:removeError}=await db.storage.from("RGI-Profile-Photo").remove([previousPhotoPath]);
-
-   if(removeError){
-    showMessage("profileMessage","New photo saved. Previous photo could not be removed: "+removeError.message);
-    event.target.value="";
-    return;
-   }
-  }
-
-  showMessage("profileMessage","Profile photo uploaded and saved!");
- }
-
- event.target.value="";
+ if(!saved){currentPhotoPath=previousPhotoPath;await db.storage.from("RGI-Profile-Photo").remove([path]);button.disabled=false;showMessage("profileMessage","Profile save failed. Please complete your profile and try again.");return;}
+ await refreshPhoto();
+ if(previousPhotoPath&&previousPhotoPath!==path){
+  const {error:removeError}=await db.storage.from("RGI-Profile-Photo").remove([previousPhotoPath]);
+  if(removeError)showMessage("profileMessage","New photo saved; old photo cleanup failed.");
+  else showMessage("profileMessage","Cropped profile photo saved!");
+ }else showMessage("profileMessage","Cropped profile photo saved!");
+ document.getElementById("photoInput").value="";
+ button.disabled=false;
 }
 
 async function removePhoto(){
