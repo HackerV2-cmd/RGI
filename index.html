@@ -16,6 +16,25 @@ body{
  font-family:Arial,sans-serif;min-height:100vh
 }
 header{text-align:center;padding:22px;border-bottom:1px solid #e2e8f0;background:#fff}
+body.auth-mode{background:#e8eaf7;min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:28px 16px}
+body.auth-mode header,body.auth-mode footer{display:none}
+#authBrand{display:none;text-align:center;margin:0 auto 18px}
+body.auth-mode #authBrand{display:block}
+#authBrand img{width:150px;height:150px;object-fit:contain;display:block;margin:0 auto 4px}
+#authBrand h1{font-size:21px;font-weight:600;color:#333b4b;margin:0}
+#authSection,body.auth-mode #forgotSection,body.auth-mode #newPasswordSection{width:min(400px,calc(100vw - 32px));padding:40px;border:0;border-radius:0;background:#fff;box-shadow:0 8px 18px rgba(25,35,60,.18)}
+body.auth-mode .container{width:auto;max-width:none;margin:0}
+body.auth-mode #authSection h2{display:none}
+body.auth-mode #authSection label{display:none}
+body.auth-mode #authSection input,body.auth-mode #forgotSection input,body.auth-mode #newPasswordSection input{height:48px;background:#f1f1f1;border:0;border-radius:0;padding:0 16px;margin:0 0 14px;color:#26364a}
+body.auth-mode #authSection input::placeholder{color:#777}
+body.auth-mode #authSection button,body.auth-mode #forgotSection button,body.auth-mode #newPasswordSection button{border-radius:0;text-transform:uppercase;font-weight:400;letter-spacing:.3px;margin:0 0 10px}
+body.auth-mode #authSection button:first-of-type,body.auth-mode #forgotSection button:first-of-type,body.auth-mode #newPasswordSection button:first-of-type{height:49px;background:#16466b}
+body.auth-mode #authSection button:first-of-type:hover{background:#103653}
+body.auth-mode #authSection button.secondary{background:transparent;color:#24435f;text-transform:none;text-decoration:underline;padding:4px;margin:0}
+body.auth-mode #authSection button.link{color:#78839a;text-transform:none;text-decoration:none;padding:4px;margin:0;font-size:13px}
+body.auth-mode .message{color:#31506d;padding:8px 0 0}
+@media(max-width:480px){#authBrand img{width:128px;height:128px}#authSection,body.auth-mode #forgotSection,body.auth-mode #newPasswordSection{padding:30px 26px}}
 .logo{display:inline-flex;align-items:center;justify-content:center}
 .brand-logo{width:76px;height:76px;object-fit:contain;display:block}
 #rgiLoader{position:fixed;inset:0;z-index:3000;background:#030914;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .25s ease}
@@ -86,16 +105,17 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
  <p>Roshan Global Identity</p>
 </header>
 
+<div id="authBrand"><img src="https://hackerv2-cmd.github.io/RGI/rgi-logo.webp" alt="RGI Logo"><h1>Roshan Global Identity</h1></div>
 <div class="container">
 
 <section class="card" id="authSection">
  <h2>Welcome to RGI</h2>
 
  <label>Email Address</label>
- <input type="email" id="email" placeholder="Enter your email">
+ <input type="email" id="email" placeholder="Email Address">
 
  <label>Password</label>
- <input type="password" id="password" placeholder="Enter password">
+ <input type="password" id="password" placeholder="Password">
 
  <button onclick="signIn()">Login</button>
  <button class="secondary" onclick="signUp()">Create Account</button>
@@ -238,10 +258,14 @@ let pendingPhotoFile = null;
 function hideAll(){
  ["authSection","forgotSection","newPasswordSection","dashboardGrid","deleteSection"]
  .forEach(id=>document.getElementById(id).classList.add("hidden"));
+ document.getElementById("authBrand").style.display="none";
+ document.body.classList.remove("auth-mode");
 }
 
 function showLogin(){
  hideAll();
+ document.body.classList.add("auth-mode");
+ document.getElementById("authBrand").style.display="block";
  document.getElementById("authSection").classList.remove("hidden");
 }
 
@@ -251,6 +275,8 @@ function showDeleteSection(){hideAll();document.getElementById("deleteSection").
 
 function showForgot(){
  hideAll();
+ document.body.classList.add("auth-mode");
+ document.getElementById("authBrand").style.display="block";
  document.getElementById("forgotSection").classList.remove("hidden");
  document.getElementById("resetEmail").value =
  document.getElementById("email").value.trim();
@@ -751,6 +777,8 @@ db.auth.onAuthStateChange((event,session)=>{
 
  if(event==="PASSWORD_RECOVERY" && session){
   hideAll();
+  document.body.classList.add("auth-mode");
+  document.getElementById("authBrand").style.display="block";
   document.getElementById("newPasswordSection").classList.remove("hidden");
  }
 
